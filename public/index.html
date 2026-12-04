@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventaris Data Barang</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>📦 Inventaris Barang</h1>
+        <p>Kelola data barang dengan mudah dan cepat</p>
+    </header>
+
+    <main class="container">
+
+        <section class="form-card">
+            <h2>Tambah Data Barang</h2>
+
+            <form id="formBarang">
+                <input type="hidden" id="id">
+
+                <label>Kode Barang</label>
+                <input type="text" id="kode_barang" placeholder="Contoh: BRG001" required>
+
+                <label>Nama Barang</label>
+                <input type="text" id="nama_barang" placeholder="Nama barang" required>
+
+                <label>Kategori</label>
+                <input type="text" id="kategori" placeholder="Contoh: Elektronik" required>
+
+                <label>Stok</label>
+                <input type="number" id="stok" min="0" placeholder="Jumlah stok" required>
+
+                <label>Harga</label>
+                <input type="number" id="harga" min="0" step="0.01" placeholder="Harga barang" required>
+
+                <button type="submit" id="btnSimpan">Simpan Barang</button>
+                <button type="button" id="btnBatal" class="cancel" hidden>Batal Edit</button>
+            </form>
+        </section>
+
+        <section class="table-card">
+            <h2>Daftar Barang</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Kode</th>
+                            <th>Nama Barang</th>
+                            <th>Kategori</th>
+                            <th>Stok</th>
+                            <th>Harga</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataBarang">
+                        <tr>
+                            <td colspan="7">Memuat data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const form = document.getElementById('formBarang');
+        const tabel = document.getElementById('dataBarang');
+        const tombolSimpan = document.getElementById('btnSimpan');
+        const tombolBatal = document.getElementById('btnBatal');
+
+        async function tampilBarang() {
+            const response = await fetch('/barang');
+            const data = await response.json();
+
+            tabel.innerHTML = '';
+
+            if (data.length === 0) {
+                tabel.innerHTML = '<tr><td colspan="7">Belum ada data barang</td></tr>';
+                return;
+            }
+
+            data.forEach((barang, index) => {
+                tabel.innerHTML += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${barang.kode_barang}</td>
+                        <td>${barang.nama_barang}</td>
+                        <td>${barang.kategori}</td>
+                        <td>${barang.stok}</td>
+                        <td>Rp ${Number(barang.harga).toLocaleString('id-ID')}</td>
+                        <td>
+                            <button class="edit" onclick="editBarang(${barang.id})">Edit</button>
+                            <button class="hapus" onclick="hapusBarang(${barang.id})">Hapus</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('id').value;
+
+            const barang = {
+                kode_barang: document.getElementById('kode_barang').value,
+                nama_barang: document.getElementById('nama_barang').value,
+                kategori: document.getElementById('kategori').value,
+                stok: document.getElementById('stok').value,
+                harga: document.getElementById('harga').value
+            };
+
+            const url = id ? `/barang/${id}` : '/barang';
+            const method = id ? 'PUT' : 'POST';
+
+            const response = await fetch(url, {
+                method,
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(barang)
+            });
+
+            const hasil = await response.json();
+            alert(hasil.pesan);
+
+            form.reset();
+            document.getElementById('id').value = '';
+            tombolSimpan.textContent = 'Simpan Barang';
+            tombolBatal.hidden = true;
+            tampilBarang();
+        });
+
+        async function editBarang(id) {
+            const response = await fetch(`/barang/${id}`);
+            const barang = await response.json();
+
+            document.getElementById('id').value = barang.id;
+            document.getElementById('kode_barang').value = barang.kode_barang;
+            document.getElementById('nama_barang').value = barang.nama_barang;
+            document.getElementById('kategori').value = barang.kategori;
+            document.getElementById('stok').value = barang.stok;
+            document.getElementById('harga').value = barang.harga;
+
+            tombolSimpan.textContent = 'Update Barang';
+            tombolBatal.hidden = false;
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        async function hapusBarang(id) {
+            if (!confirm('Yakin ingin menghapus barang ini?')) return;
+
+            const response = await fetch(`/barang/${id}`, {
+                method: 'DELETE'
+            });
+
+            const hasil = await response.json();
+            alert(hasil.pesan);
+            tampilBarang();
+        }
+
+        tombolBatal.addEventListener('click', function() {
+            form.reset();
+            document.getElementById('id').value = '';
+            tombolSimpan.textContent = 'Simpan Barang';
+            tombolBatal.hidden = true;
+        });
+
+        tampilBarang();
+    </script>
+
+</body>
+</html>
